@@ -42,6 +42,7 @@ internal sealed class AutomationControl : IDisposable
     private readonly Endpoint wrath = new("WrathCombo", "WrathCombo.AutomationOwnership.v1");
     private readonly Endpoint rsr = new("RotationSolver", "RotationSolverReborn.AccordAutomationOwnership");
     private readonly AutomationHandoff handoff;
+    private readonly ExternalAutomationControl external;
     private readonly ICallGateProvider<string, string> api = Svc.PluginInterface.GetIpcProvider<string, string>("Accord.AutomationRunner.v1");
     private readonly IDtrBarEntry entry = Svc.DtrBar.Get("Accord Auto rotation");
     private bool wrathAvailable, rsrAvailable, initialized, used;
@@ -68,6 +69,8 @@ internal sealed class AutomationControl : IDisposable
     internal AutomationControl()
     {
         handoff = new(wrath, rsr);
+        external = new(() => Selected, () => Settings.AutoRotationEnabled, Request);
+        external.Register();
         api.RegisterFunc(Request);
         backupArmed.RegisterFunc(() => Svc.Framework.IsInFrameworkUpdateThread && Settings.EmergencyRotation &&
             handoff.IsCoordinating && handoff.Requested == AutomaticRunner.Off && handoff.Owner == AutomaticRunner.Off);
@@ -228,8 +231,10 @@ internal sealed class AutomationControl : IDisposable
         command = command.ToLowerInvariant();
         if (command == "status") return Status;
         if (command is not ("on" or "off")) return "Choose on, off or status. Select the automatic engine in Accord.";
+        bool previous = Settings.AutoRotationEnabled;
         Settings.AutoRotationEnabled = command == "on";
-        Svc.PluginInterface.SavePluginConfig(Settings);
+        try { Svc.PluginInterface.SavePluginConfig(Settings); }
+        catch { Settings.AutoRotationEnabled = previous; throw; }
         AccordDiagnostics.DiagnosticLog.Event("Automation.Command", () => new { Command = command });
         nextAttempt = 0;
         settingsError = "";
@@ -289,6 +294,7 @@ internal sealed class AutomationControl : IDisposable
     private void Queue(string command) => _ = Svc.Framework.RunOnTick(() => Request(command));
     public void Dispose()
     {
+        external.Dispose();
         if (used) handoff.Stop();
         Svc.DtrBar.Remove("Accord Wrath backup");
         backupArmed.UnregisterFunc();
