@@ -1,5 +1,13 @@
 # Rotation behaviour and hands-free automation
 
+## Tank defensive permissions — 28 November 2026
+
+Combat → Automation permissions includes **Use short tank defenses automatically** and **Use tank self-recovery automatically**. Both default on for fresh and existing sparse configurations. Role and job rotation overrides may independently inherit, enable or disable them. Existing automation toggles retain ownership.
+
+Short defenses require Auto protection. Auto support controls self-recovery. Disabling short defenses keeps Sheltron, Raw Intuition/Bloodwhetting, TBN and Stone/Corundum manual, including Bloodwhetting's recovery use. Disabling self-recovery stops automatic Aurora, Equilibrium, Thrill recovery and Bloodwhetting's separate recovery trigger; Bloodwhetting may still mitigate with short defenses and Auto protection enabled. Manual buttons remain usable; invulnerability stays manual.
+
+The matching Wrath engine handles actual attackers and attributed incoming casts across boss/trash encounters, binds self defenses explicitly, and retains native eligibility. This follow-up does not alter RSR, add field-operation threat prediction or change gaze handling. Source/build verification is separate from native gameplay acceptance.
+
 Agreed 2026-11-02. Status: implementation and local verification complete; native validation pending. Publication requested; release verification pending.
 
 ## Required behaviour

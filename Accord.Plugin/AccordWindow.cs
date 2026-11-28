@@ -106,7 +106,7 @@ internal sealed class AccordWindow : Window
 
     private Topic[]? Topics(TaskPage task)=>task switch {
         TaskPage.Home=>[Plugin.Instance.Automation.PlaySettings(),Permissions(false)],
-        TaskPage.Permissions=>[Permissions(true)],
+        TaskPage.Permissions=>[Permissions(true),LayoutEditor.RotationRows(LayoutEditor.RotationSection.Tanking)],
         TaskPage.Enemies=>[..WrathSettingsPanel.Rows(task),LayoutEditor.RotationRows(LayoutEditor.RotationSection.Targeting)],
         TaskPage.Integrations=>[BossModMovementRows()],
         TaskPage.Healing=>[LayoutEditor.RotationRows(LayoutEditor.RotationSection.Healing),..WrathSettingsPanel.Rows(task)],

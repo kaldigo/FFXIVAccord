@@ -18,7 +18,7 @@ internal static partial class LayoutEditor
     {
         var v=draft.Global.Rotation;
         var def=WrathFork.Contract.RotationPreferences.Defaults();
-        AetherglassUI.Setting Flag(string key,string label,Func<bool> get,Action<bool> set)=>AccordControls.Flag(key,label,get,set);
+        AetherglassUI.Setting Flag(string key,string label,Func<bool> get,Action<bool> set,string detail="")=>AccordControls.Flag(key,label,get,set,detail);
         AetherglassUI.Setting Number(string key,string label,Func<int> get,int max,Action<int> set)=>new(key,label,()=>{
             int old=get(),value=old;AetherglassUI.Controls.Integer(ref value,1,max);if(value!=old)set(value);
         }){Layout=AetherglassUI.FieldLayout.Number};
@@ -26,6 +26,11 @@ internal static partial class LayoutEditor
             RotationSection.Healing=>[
                 Flag("heal","Weave healing into healer damage buttons",()=>v.IncludeHealing??def.IncludeHealing??false,x=>v.IncludeHealing=x),
                 Flag("gcd","Allow healing GCDs in healer damage buttons",()=>v.HealingGcds??def.HealingGcds??false,x=>v.HealingGcds=x)],
+            RotationSection.Tanking=>[
+                Flag("tank-short","Use short tank defenses automatically",()=>v.TankShortDefenses??def.TankShortDefenses??true,x=>v.TankShortDefenses=x,
+                    "Auto protection may use Sheltron, Bloodwhetting, The Blackest Night and Corundum on you. Turning this off also keeps Bloodwhetting manual for self-recovery. Manual buttons remain available."),
+                Flag("tank-recovery","Use tank self-recovery automatically",()=>v.TankSelfRecovery??def.TankSelfRecovery??true,x=>v.TankSelfRecovery=x,
+                    "Auto support may use Aurora, Equilibrium and Thrill of Battle when useful, plus Bloodwhetting when short defenses are allowed. Invulnerability remains manual.")],
             RotationSection.Targeting=>[
                 new("mode","Enemy targeting",()=>{
                     string[] labels=["Manual","Enemies fighting your party","Any eligible enemy"];
@@ -40,7 +45,7 @@ internal static partial class LayoutEditor
                 Flag("openers","Use job openers",()=>v.Openers??def.Openers??false,x=>v.Openers=x),
                 Flag("potions","Use damage potions in supported openers",()=>v.OpenerPotions??def.OpenerPotions??false,x=>v.OpenerPotions=x)]
         };
-        return new("Damage buttons · save changes",rows);
+        return new(section == RotationSection.Tanking ? "Tank defenses · Auto protection / Auto support · save changes" : "Damage buttons · save changes",rows);
     }
     private static LayoutPreferences draft = null!;
     private static string scope = "Global";

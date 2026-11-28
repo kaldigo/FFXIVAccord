@@ -5,7 +5,7 @@ namespace Accord;
 
 internal static partial class LayoutEditor
 {
-    internal enum RotationSection { All, Healing, Targeting, Openers }
+    internal enum RotationSection { All, Healing, Targeting, Openers, Tanking }
     internal static void DrawRotation(RotationPreferences local, RotationPreferences parent, bool over, RotationSection section = RotationSection.All)
     {
         parent = parent.Over(RotationPreferences.Defaults());
@@ -14,6 +14,12 @@ internal static partial class LayoutEditor
             Switch("Weave healing into healer damage buttons", local.IncludeHealing, parent.IncludeHealing, v => local.IncludeHealing = v);
             Switch("Also allow healing GCDs in healer damage buttons", local.HealingGcds, parent.HealingGcds, v => local.HealingGcds = v);
             ImGui.TextWrapped("Enable Auto support to use these on Wrath’s damage buttons. Allowing healing GCDs lets a heal take the place of a damage spell.");
+        }
+        if (section is RotationSection.All or RotationSection.Tanking)
+        {
+            Switch("Use short tank defenses automatically", local.TankShortDefenses, parent.TankShortDefenses, v => local.TankShortDefenses = v);
+            Switch("Use tank self-recovery automatically", local.TankSelfRecovery, parent.TankSelfRecovery, v => local.TankSelfRecovery = v);
+            ImGui.TextWrapped("Short defenses require Auto protection; self-recovery requires Auto support. Applies to tank ST/AoE buttons and Wrath automation. Manual buttons remain usable; invulnerability stays manual.");
         }
         if (section is RotationSection.All or RotationSection.Targeting)
         {

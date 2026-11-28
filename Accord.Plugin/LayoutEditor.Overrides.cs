@@ -185,6 +185,8 @@ internal static partial class LayoutEditor
         parent = parent.Over(RotationPreferences.Defaults());
         OverrideFlag("heal", "Weave healing into healer damage buttons", parent.IncludeHealing == true, local.IncludeHealing, v => local.IncludeHealing = v);
         OverrideFlag("healing-gcd", "Allow healing GCDs in healer damage buttons", parent.HealingGcds == true, local.HealingGcds, v => local.HealingGcds = v);
+        OverrideFlag("tank-short", "Use short tank defenses automatically (Auto protection)", parent.TankShortDefenses == true, local.TankShortDefenses, v => local.TankShortDefenses = v);
+        OverrideFlag("tank-recovery", "Use tank self-recovery automatically (Auto support)", parent.TankSelfRecovery == true, local.TankSelfRecovery, v => local.TankSelfRecovery = v);
         string[] targets = ["Manual", "Enemies fighting your party", "Any eligible enemy"];
         Controls.Row("targeting", "Enemy targeting", "Inherited value: " + targets[(int)(parent.Targeting ?? 0)], () =>
         {

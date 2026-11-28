@@ -43,7 +43,7 @@ internal static class AccordNavigation
         TaskPage.Mapping=>"joined join split single ST AoE damage mechanic placement manual defaults override",
         TaskPage.Enemies=>"ST range retarget focus acquire switch aggro",
         TaskPage.Healing=>"resurrection GCD oGCD mouseover party list focus preventive",
-        TaskPage.Permissions=>"auto burst mitigation auto support class actions",
+        TaskPage.Permissions=>"auto burst mitigation auto support class actions tank short defenses self recovery Sheltron Bloodwhetting Blackest Night Corundum",
         TaskPage.JobTuning=>"BossMod forecast tank savage downtime",
         TaskPage.DutyLog=>"logging record marker diagnostics export",
         TaskPage.Trace=>"capture rejection recipient debugging",

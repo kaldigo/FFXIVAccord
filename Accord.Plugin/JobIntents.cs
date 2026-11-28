@@ -7,16 +7,16 @@ internal static class JobIntents
 {
     private const string Targeted = "No extra automatic support. Targeted aid, recovery and movement retain their own controls.";
     private const string Native = "No extra mechanic switch. Normal gauge, combo and accepted-phase handling remains on ST/AoE.";
-    private const string Tank = "Conditional pack/tankbuster defenses on ST/AoE. The general mitigation selector is replaced by knockback immunity. Invulnerability, targeted protection and recovery retain distinct controls.";
+    private const string Tank = "Defenses respond to current attackers and attributed incoming hits on ST/AoE, including adds during bosses. Short defenses follow their tank setting. Manual defense buttons stay available; invulnerability stays manual.";
     private const string Feint = "Conditional Feint on ST/AoE; its separate button is removed in A. Existing self-recovery thresholds remain in effect.";
     private const string Healing = "Healing buttons continue their reviewed healing selectors in either mode; this switch does not turn healing off.";
 
     internal static readonly IReadOnlyDictionary<uint, string[]> Jobs = new Dictionary<uint, string[]>
     {
-        [19] = ["Fight or Flight; native Requiescat and spell-chain follow-through.", "Conditional defenses on ST/AoE. Clemency, Passage of Arms, knockback immunity, Cover, Sheltron and invulnerability retain distinct controls.", Targeted, Native],
-        [21] = ["Berserk / Inner Release; native gauge and follow-through.", Tank, Targeted, Native],
+        [19] = ["Fight or Flight; native Requiescat and spell-chain follow-through.", "Defenses respond to current attackers and attributed incoming hits. Automatic Sheltron follows the short-defense setting and can spend capped Oath while under attack. Manual defenses, Cover, Clemency and invulnerability stay available.", Targeted, Native],
+        [21] = ["Berserk / Inner Release; native gauge and follow-through.", Tank, "Tank self-recovery enables Bloodwhetting healing, Equilibrium and Thrill according to health. Manual recovery remains available.", Native],
         [32] = ["Delirium / Blood Weapon and Living Shadow; a confirmed start hands the remaining buff to ST/AoE. Interrupt always has its own control; A removes the burst selector.", Tank, Targeted, Native],
-        [37] = ["Bloodfest and No Mercy; resume ST/AoE after initiation for the remaining buff and cartridge sequences.", Tank, Targeted, Native],
+        [37] = ["Bloodfest and No Mercy; resume ST/AoE after initiation for the remaining buff and cartridge sequences.", Tank, "Tank self-recovery enables Aurora when useful. Manual targeted protection and recovery remain available.", Native],
         [24] = ["Presence of Mind; Glare IV continues from its status.", "Conditional Asylum, Temperance and available Divine Caress on ST/AoE. Asylum retains a field-placement control.", Healing, "Lilies remain on the healing/damage intents. Bell placement and early release remain deliberate."],
         [28] = ["Chain Stratagem; Baneful Impaction continues from its status.", "Conditional Sacred Soil. Soil placement, shield preparation through Deployment Tactics, and Expedient stay deliberate; fairy healing remains on healing buttons.", Healing, "Conditional Dissipation on healing intents. Fairy healing and Aetherflow follow their existing conditions."],
         [33] = ["Divination; Oracle continues from its status.", "Conditional Collective Unconscious and Neutral Sect, with shield follow-through. Collective retains a deliberate channel control.", "Cards belong to class mechanics. Healing selectors, Synastry and Macrocosmos keep their distinct intents.", "Draw initiation is delegated in A and its separate button is removed. Held cards continue in either mode, including eligible allied cards from ST/AoE damage using the resolved recipient."],

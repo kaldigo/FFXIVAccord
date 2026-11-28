@@ -12,6 +12,18 @@ internal static class RotationBehaviourTests
         void Check(bool condition, string reason) { count++; if (!condition) throw new Exception("Rotation behaviour: " + reason); }
         T Clone<T>(T value) => JsonConvert.DeserializeObject<T>(JsonConvert.SerializeObject(value))!;
         var pack = new SetupPack();
+        var oldRotation = JsonConvert.DeserializeObject<RotationPreferences>("{\"Openers\":false}")!.Over(RotationPreferences.Defaults());
+        Check(oldRotation.TankShortDefenses == true && oldRotation.TankSelfRecovery == true && oldRotation.Openers == false,
+            "Old settings inherit tank permissions without resetting their existing choices");
+        var tankDefaults = new LayoutPreferences();
+        tankDefaults.Global.Rotation.TankShortDefenses = false;
+        tankDefaults.Roles[JobRole.Tank] = new() { Rotation = new() { TankShortDefenses = true, TankSelfRecovery = false } };
+        tankDefaults.Classes[37] = new() { Rotation = new() { TankShortDefenses = false } };
+        Check(tankDefaults.Resolve(21).Rotation.TankShortDefenses == true && tankDefaults.Resolve(21).Rotation.TankSelfRecovery == false,
+            "Tank role permissions override global settings");
+        Check(tankDefaults.Resolve(37).Rotation.TankShortDefenses == false && tankDefaults.Resolve(37).Rotation.TankSelfRecovery == false,
+            "Tank job permissions override role and inherit remaining fields");
+        Check(Clone(tankDefaults).Resolve(37).Rotation.TankShortDefenses == false, "Tank permissions survive persistence");
         var before = new AccordSettings { ActiveJobs = pack.Data.Jobs.Select(j => j.JobId).ToHashSet() };
         var after = Clone(before);
         after.SetAutomation(VariantId.Burst, true);
