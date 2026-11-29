@@ -112,6 +112,7 @@ internal sealed class EngineClient : IDisposable
         // Recovery acknowledges the old engine transaction, not newer independent UI choices.
         var latest = Plugin.Instance.Settings;
         desired.AutoRotationEnabled = latest.AutoRotationEnabled;
+        desired.AutoAcceptRaise = latest.AutoAcceptRaise;
         desired.EmergencyRotation = latest.EmergencyRotation;
         desired.ContinuousDiagnostics = latest.ContinuousDiagnostics;
         desired.AutomaticEngine = latest.AutomaticEngine;

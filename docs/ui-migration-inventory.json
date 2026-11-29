@@ -143,7 +143,6 @@
     }
   ],
   "unchangedSources": {
-    "Accord.Plugin/AccordSettings.cs": "3aa5a1324b61509a210ee36422371f5e5444075408f5760316214f70fa25db3f",
     "Accord.Plugin/LayoutPreferences.cs": "fbec2c2b6a8d4487af5ad0a084b0f22c7df0c2fb3888f5e8a7b0c577a9e820ee",
     "Accord.Plugin/AccordUi.cs": "7265282d6c9ddf01803825846ff14a5674d25481bcae70ba4e8ee7e735efbfde",
     "Accord.Plugin/RsrPermissionsPanel.cs": "106b386b90dfeae24f3914ea7e83b17320e1f486a8b2a2460e33b9fc34f580c5",
@@ -175,6 +174,11 @@
       "previousSha256": "96e54f5f346c0e7a170b8622d7581efd8be755ac48cc665e71ed24820e42f962",
       "sha256": "1ac9ec7b1656d2f9e40062b0d79fc384404c572262304d94ce666b500aa4bdee",
       "reason": "Authorized tank defense implementation adds inherited, persistent TankShortDefenses and TankSelfRecovery permissions with enabled defaults for existing configurations. Existing fields and storage paths are preserved; cross-contract and role/job inheritance regressions cover both switches."
+    },
+    "Accord.Plugin/AccordSettings.cs": {
+      "previousSha256": "3aa5a1324b61509a210ee36422371f5e5444075408f5760316214f70fa25db3f",
+      "sha256": "41b05378eb89a4eaf0841817e6c471d54cbb8ab3bc716b6efa22675b57e676cf",
+      "reason": "Authorized auto-mode raise acceptance adds the persistent AutoAcceptRaise opt-out, enabled by default. Existing automation and engine settings are preserved; upgrade and persistence regressions cover the new field."
     }
   }
 }

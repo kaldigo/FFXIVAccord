@@ -56,6 +56,7 @@ internal sealed class AutomationControl : IDisposable
     private string settingsError = "", lastStatus = "", activityStatus = "";
     private AccordSettings Settings => Plugin.Instance.Settings;
     internal bool RsrAvailable => rsrAvailable;
+    internal bool CanAcceptRaise => Desired != AutomaticRunner.Off && handoff.IsCoordinating;
     internal bool UsesRsrPositionals => handoff.Owner == AutomaticRunner.Rsr || handoff.Requested == AutomaticRunner.Rsr;
     private AutomaticRunner Selected => EngineAvailability.Resolve(Settings.AutomaticEngine, wrathAvailable, rsrAvailable);
     private string EngineLabel => Selected == AutomaticRunner.Off ? "Waiting for a compatible engine" : Selected.ToString();
@@ -245,7 +246,9 @@ internal sealed class AutomationControl : IDisposable
     }
     internal AetherglassUI.Topic PlaySettings()=>new("Automatic execution",
         new("engine","Automation engine",DrawEngine,Detail:Settings.EmergencyRotation?"Wrath backup active. Automatic execution is paused.":Status),
-        AccordControls.Flag("follow","Follow AutoDuty",()=>Settings.FollowAutoDuty,SetFollow,activityStatus));
+        AccordControls.Flag("follow","Follow AutoDuty",()=>Settings.FollowAutoDuty,SetFollow,activityStatus),
+        AccordControls.Flag("accept-raise","Accept incoming raises in auto mode",()=>Settings.AutoAcceptRaise,SetAcceptRaise,
+            "Accept a player's resurrection while auto rotation is enabled. Does not return to the start or accept other prompts."));
     internal string HeaderEngine => Selected == AutomaticRunner.Off ? "" : Selected == AutomaticRunner.Rsr ? "RSR" : "Wrath";
     internal void DrawDock() => AccordControls.Dock(Settings.AutoRotationEnabled, value => Queue(value ? "on" : "off"));
     internal void Draw()
@@ -284,6 +287,11 @@ internal sealed class AutomationControl : IDisposable
         Settings.FollowAutoDuty = value;
         Svc.PluginInterface.SavePluginConfig(Settings);
         nextActivityPoll = nextAttempt = 0;
+    });
+    private void SetAcceptRaise(bool value) => _ = Svc.Framework.RunOnTick(() =>
+    {
+        Settings.AutoAcceptRaise = value;
+        Svc.PluginInterface.SavePluginConfig(Settings);
     });
     private void Select(AutomationEngine engine) => _ = Svc.Framework.RunOnTick(() =>
     {

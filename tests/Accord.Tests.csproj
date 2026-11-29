@@ -8,6 +8,7 @@
     <EngineSourceRoot Condition="'$(EngineSourceRoot)' == ''">$(MSBuildThisFileDirectory)../.engine</EngineSourceRoot>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../Accord.Plugin/RaiseAcceptPolicy.cs" Link="RaiseAcceptPolicy.cs" />
     <Compile Include="../Accord.Plugin/ExternalAutomationPolicy.cs" Link="ExternalAutomationPolicy.cs" />
     <Compile Include="../Accord.Plugin/AccordNavigation.cs" Link="AccordNavigation.cs" />
     <Compile Include="../Accord.Plugin/WrathPreferences.cs" Link="WrathPreferences.cs" />

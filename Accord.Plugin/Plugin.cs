@@ -26,6 +26,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly BossModMovement bossModMovement;
     internal string BossModMovementStatus => bossModMovement.Status;
     internal readonly AutomationControl Automation;
+    private readonly AutoRaiseAccept autoRaiseAccept = new();
 
     public Plugin(IDalamudPluginInterface pluginInterface)
     {
@@ -88,6 +89,7 @@ public sealed class Plugin : IDalamudPlugin
         using var timing = AccordDiagnostics.PerformanceTimings.Measure(AccordDiagnostics.TimedPath.Framework);
         DiagnosticCapturePanel.Tick();
         Automation.Tick();
+        autoRaiseAccept.Tick(Automation.CanAcceptRaise, Settings.AutoAcceptRaise);
         setup.Run(setup.Tick);
         bossModMovement.Tick(setup, Automation.UsesRsrPositionals);
     }
