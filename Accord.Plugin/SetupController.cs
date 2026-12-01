@@ -161,6 +161,7 @@ internal sealed class SetupController : IDisposable
     private readonly ManualFallback fallback = new();
     private readonly ManualFallbackLifecycle logout;
     internal string ManualStatus => string.IsNullOrEmpty(logout.Error) ? fallback.Status : logout.Error;
+    internal bool HasManualFallback => fallback.Pending;
     private bool disposed;
     internal static bool Enabled(VariantId id) => Instance?.VariantEnabled(id) ?? false;
 
@@ -262,13 +263,15 @@ internal sealed class SetupController : IDisposable
         Status = fallback.Status;
         updates.Invalidate();
     }
-    internal void RestoreAccordHotbars()
+    internal void RestoreAccordHotbars() => RestoreAccordHotbars(false);
+    internal void DiscardPatchHotbarChanges() => RestoreAccordHotbars(true);
+    private void RestoreAccordHotbars(bool discardExternalEdits)
     {
         if (!fallback.Pending) { Status = "No manual fallback is pending for this character."; return; }
         if (Plugin.Instance.MigrationPending || engine.HasPending)
             throw new InvalidOperationException("Complete the pending settings operation before restoring Accord layouts.");
         engine.Read(); // Require the compatible, responding engine, not just an installed plugin name.
-        fallback.Restore(Pack.SelectedJobs(Settings).Select(j => j.JobId));
+        fallback.Restore(Pack.SelectedJobs(Settings).Select(j => j.JobId), discardExternalEdits);
         Status = fallback.Status;
         updates.Invalidate();
         PvP.Invalidate();

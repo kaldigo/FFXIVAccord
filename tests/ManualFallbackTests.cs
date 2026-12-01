@@ -125,12 +125,46 @@ internal static class ManualFallbackTests
             invalid.Character="another-character";JsonStore.Write(journal,invalid);
             writes=NativeHotbars.Writes;
             Reject(()=>fallback.Restore([19]),"mismatched recovery character accepted");
+            Reject(()=>fallback.Restore([19],true),"explicit discard accepted another character's recovery record");
             Check(NativeHotbars.Writes==writes,"invalid journal caused native writes");
             File.WriteAllText(journal,validJournal);fallback.Restore([19]);
             fallback.Prepare([19,28]);
             var unselectedValue=NativeHotbars.Read(28,new(0,0));
             fallback.Login();fallback.Restore([19]);
             Check(NativeHotbars.Read(28,new(0,0))==unselectedValue,"deselected job was rewritten on restoration");
+            // Patch-time rearrangements need an explicit override, with a durable
+            // snapshot and the same rollback/shared-bar protections as normal restore.
+            Seed(); before=NativeHotbars.Slots.ToDictionary();
+            fallback.Prepare([19,28]);
+            string originalSnapshot=Directory.GetFiles(Path.GetDirectoryName(journal)!,"original-*.json").OrderBy(File.GetLastWriteTimeUtc).Last();
+            string immutableSnapshot=File.ReadAllText(originalSnapshot);
+            NativeHotbars.Put(19,new(0,0),new(7,7654));
+            NativeHotbars.Put(1,new(2,9),new(7,8765));
+            NativeHotbars.Put(19,new(10,4),new(7,9876));
+            var patchEdits=NativeHotbars.Slots.ToDictionary();
+            writes=NativeHotbars.Writes;
+            Reject(()=>fallback.Restore([19]),"ordinary restore stopped protecting patch-time edits");
+            Check(NativeHotbars.Writes==writes,"ordinary restore partially overwrote edits");
+            Reject(()=>fallback.Restore([24],true),"empty selected restore consumed the recovery record");
+            Check(fallback.Pending && File.Exists(journal),"empty selected restore lost pending state");
+            NativeHotbars.Shared.Add(1);
+            Reject(()=>fallback.Restore([19],true),"explicit discard overwrote a newly shared bar");
+            Check(NativeHotbars.Writes==writes,"shared-bar discard partially wrote bars");
+            NativeHotbars.Shared.Clear();
+            NativeHotbars.FailAt=NativeHotbars.Writes+4;
+            Reject(()=>fallback.Restore([19],true),"discard accepted a failed native write");
+            Check(fallback.Pending && patchEdits.All(e=>NativeHotbars.Slots.GetValueOrDefault(e.Key)==e.Value),"failed discard did not roll back to patch-time edits");
+            var discardBackups=Directory.GetFiles(Path.GetDirectoryName(journal)!,"before-discard-*.json");
+            Check(discardBackups.Length>0,"discard did not save current assignments before writing");
+            var discarded=JsonSerializer.Deserialize<ManualFallbackRecord>(File.ReadAllText(discardBackups[0]))!;
+            Check(discarded.Character=="123" && discarded.Slots.All(s=>s.Job is 19 or 1),"discard backup escaped character/selected jobs");
+            Check(discarded.Slots.Single(s=>s.Job==19 && s.Position==new Position(0,0)).Before==new SlotValue(7,7654),"discard backup lost edited assignment");
+            NativeHotbars.FailAt=0;
+            fallback=new ManualFallback();fallback.Restore([19],true);
+            Check(!fallback.Pending && !fallback.Holding && !fallback.ExitPending,"successful discard left layout updates blocked");
+            Check(before.Where(e=>e.Key.Item2 is 19 or 1).All(e=>NativeHotbars.Slots.GetValueOrDefault(e.Key)==e.Value),"discard did not restore exact saved regular/controller/base-class bars");
+            Check(patchEdits.Where(e=>e.Key.Item2 is not (19 or 1)).All(e=>NativeHotbars.Slots.GetValueOrDefault(e.Key)==e.Value),"discard changed deselected jobs");
+            Check(File.ReadAllText(originalSnapshot)==immutableSnapshot,"discard replaced immutable original snapshot");
             Check(Directory.GetFiles(Path.GetDirectoryName(journal)!,"original-*.json").Length>=4,"immutable backups were overwritten");
         }
         finally

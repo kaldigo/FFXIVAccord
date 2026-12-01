@@ -131,7 +131,7 @@ internal sealed class ManualFallback
         }
     }
 
-    internal unsafe void Restore(IEnumerable<uint> selected)
+    internal unsafe void Restore(IEnumerable<uint> selected, bool discardExternalEdits = false)
     {
         if (!Pending) return;
         bool pvp = SetupMode();
@@ -142,15 +142,21 @@ internal sealed class ManualFallback
         var targets = pack.Jobs.Where(j => ids.Contains(j.JobId))
             .SelectMany(j => new[] { j.JobId }.Concat(j.BaseClasses)).ToHashSet();
         var edits = new List<SlotEdit>();
+        var snapshot = new ManualFallbackRecord { Character = Character, Phase = "Restoring" };
         foreach (var slot in record.Slots.Where(s => targets.Contains(s.Job)))
         {
             if (NativeHotbars.Ready(current, pvp)->IsHotbarShared((uint)slot.Position.Bar))
                 throw new InvalidOperationException("Manual fallback restore paused: a destination is now game-shared.");
             var value = Read(slot.Job, slot.Position, pvp);
-            if (value != slot.Before && value != slot.After)
-                throw new InvalidOperationException($"Manual fallback restore paused: {slot.Position} for class {slot.Job} was edited. Your edits and the original backup were retained.");
+            if (!discardExternalEdits && value != slot.Before && value != slot.After)
+                throw new InvalidOperationException($"Manual fallback restore paused: {slot.Position} for class {slot.Job} was edited. Use Discard patch-time changes in Restore hotbars to restore the saved Accord layout. Your edits and the original backup were retained.");
+            snapshot.Slots.Add(new(slot.Job, slot.Position, value, slot.Before));
             if (value != slot.Before) edits.Add(new(slot.Job, slot.Position, value, slot.Before));
         }
+        if (snapshot.Slots.Count == 0)
+            throw new InvalidOperationException("No selected classes have saved Accord hotbars to restore.");
+        if (discardExternalEdits)
+            JsonStore.Write(Path.Combine(DirectoryName, "before-discard-" + Guid.NewGuid().ToString("N") + ".json"), snapshot);
         // Mark recovery before restoring: an interrupted restore can contain both snapshots.
         record.Phase = "Restoring";
         JsonStore.Write(Journal, record);
@@ -159,7 +165,9 @@ internal sealed class ManualFallback
         checkJournalAt = 0;
         File.Move(Journal, Path.Combine(DirectoryName, "restored-" + Guid.NewGuid().ToString("N") + ".json"));
         hold = false; ExitPending = false;
-        Status = "Normal Accord layouts restored. Deselected classes were left unchanged.";
+        Status = discardExternalEdits
+            ? "Saved Accord hotbars restored. Patch-time changes were backed up before replacement; deselected classes were left unchanged."
+            : "Normal Accord layouts restored. Deselected classes were left unchanged.";
     }
 
     private SlotValue Resolve(string job, string action) => action switch

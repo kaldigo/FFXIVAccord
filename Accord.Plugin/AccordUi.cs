@@ -43,6 +43,9 @@ internal static class AccordUi
                 v=>setup.Run(()=>setup.SetManualFallback(v)),"Save bars 1–3 for selected combat classes and restore the previous Accord layout on login."),
             Command("prepare","Prepare manual hotbars now","Prepare",setup.PrepareManualHotbars),
             Command("restore","Restore Accord hotbars","Restore",setup.RestoreAccordHotbars),
+            Command("discard-patch-edits","Discard patch-time changes and restore Accord hotbars","Discard changes & restore",setup.DiscardPatchHotbarChanges,
+                "Replace rearrangements made while plugins were unavailable with your saved pre-patch Accord hotbars. Backs up the current bars first. Applies only to selected classes; shared bars stay protected.")
+                with { Visible=()=>setup.HasManualFallback },
             new("status","Manual hotbar status",()=>ImGui.TextWrapped(setup.ManualStatus))),
             new("Recovery",
                 Command("pending","Keep recovery record and review again","Review",setup.AbandonPendingOperation) with {Visible=()=>setup.HasPendingOperation},

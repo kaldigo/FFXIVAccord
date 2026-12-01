@@ -144,14 +144,11 @@
   ],
   "unchangedSources": {
     "Accord.Plugin/LayoutPreferences.cs": "fbec2c2b6a8d4487af5ad0a084b0f22c7df0c2fb3888f5e8a7b0c577a9e820ee",
-    "Accord.Plugin/AccordUi.cs": "7265282d6c9ddf01803825846ff14a5674d25481bcae70ba4e8ee7e735efbfde",
     "Accord.Plugin/RsrPermissionsPanel.cs": "106b386b90dfeae24f3914ea7e83b17320e1f486a8b2a2460e33b9fc34f580c5",
     "Accord.Plugin/RotationTestingPanel.cs": "41dbfb812884075e15c24fac3dbcaa7acf0fd618476791ea2057f354c054bbf6",
     "Accord.Plugin/DiagnosticCapturePanel.cs": "2837a91d7ae105ea0b4ac2af14354056026d115f7521e427cc2ab6f06f39d3f8",
-    "Accord.Plugin/SetupController.cs": "9e7c76bc10e0f3e28215fad1b99ea7baad1d36767e48dce7b6dd6dbfd0bdb226",
     "Accord.Plugin/ConfiguredLayout.cs": "a83f2e8345d77e1cbbfe51c7fbe20e00f354b4f62d65f6e9b4cec5894b01558d",
-    "Accord.Plugin/PvPConfiguredLayout.cs": "ceade0ac3b67f83bbcf8f75a304e8e08c9efc07ef38b6ac81ac11ef43f6af135",
-    "Accord.Plugin/ManualFallback.cs": "9662cb69b41f783a50ff95d43edb4a3e6cfe045961f886a650d7671a5ad854e1"
+    "Accord.Plugin/PvPConfiguredLayout.cs": "ceade0ac3b67f83bbcf8f75a304e8e08c9efc07ef38b6ac81ac11ef43f6af135"
   },
   "reviewedSources": {
     "Accord.Plugin/WrathPreferences.cs": {
@@ -179,6 +176,21 @@
       "previousSha256": "3aa5a1324b61509a210ee36422371f5e5444075408f5760316214f70fa25db3f",
       "sha256": "41b05378eb89a4eaf0841817e6c471d54cbb8ab3bc716b6efa22675b57e676cf",
       "reason": "Authorized auto-mode raise acceptance adds the persistent AutoAcceptRaise opt-out, enabled by default. Existing automation and engine settings are preserved; upgrade and persistence regressions cover the new field."
+    },
+    "Accord.Plugin/AccordUi.cs": {
+      "previousSha256": "7265282d6c9ddf01803825846ff14a5674d25481bcae70ba4e8ee7e735efbfde",
+      "sha256": "824f392d18be5538a11db80bd0bf9d19031f432d48f9c21daa0ff028abc51b5b",
+      "reason": "Authorized patch-time hotbar recovery adds an explicit discard-edits restore button. Normal restoration still rejects external edits; explicit recovery backs up current selected-class assignments before replacement and retains character, shared-bar, readiness and transactional rollback protections. Native-boundary regression tests cover conflicts, backups, rollback and resumed recovery."
+    },
+    "Accord.Plugin/ManualFallback.cs": {
+      "previousSha256": "9662cb69b41f783a50ff95d43edb4a3e6cfe045961f886a650d7671a5ad854e1",
+      "sha256": "c4703644f76ad0db66b26cba5b482a6e1d3ef7768fb575538314aec4f03ddb10",
+      "reason": "Authorized patch-time hotbar recovery adds an explicit discard-edits restore button. Normal restoration still rejects external edits; explicit recovery backs up current selected-class assignments before replacement and retains character, shared-bar, readiness and transactional rollback protections. Native-boundary regression tests cover conflicts, backups, rollback and resumed recovery."
+    },
+    "Accord.Plugin/SetupController.cs": {
+      "previousSha256": "9e7c76bc10e0f3e28215fad1b99ea7baad1d36767e48dce7b6dd6dbfd0bdb226",
+      "sha256": "0b88854b6a576d44ac764a2111aa6d4f031b5c39bb0dcbc7dc2c5b21c0c477d9",
+      "reason": "Authorized patch-time hotbar recovery adds an explicit discard-edits restore button. Normal restoration still rejects external edits; explicit recovery backs up current selected-class assignments before replacement and retains character, shared-bar, readiness and transactional rollback protections. Native-boundary regression tests cover conflicts, backups, rollback and resumed recovery."
     }
   }
 }

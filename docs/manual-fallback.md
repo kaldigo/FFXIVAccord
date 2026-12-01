@@ -23,6 +23,8 @@ The complete [per-job button tables](manual-layouts.md) are generated from the p
 
 ## Recovery and limits
 
+If you rearrange fallback bars while plugins are unavailable, normal restoration pauses rather than overwriting those edits. In **Restore hotbars**, use **Discard patch-time changes and restore Accord hotbars** to explicitly replace them with the saved pre-patch assignments. This first saves the current selected-class bars as `before-discard-*.json` alongside the recovery record. The original snapshot remains intact, shared bars remain protected, and deselected classes are left alone. If a native write fails, rollback restores the current edits and the pending record remains available for retry. Successful restoration releases the fallback block so normal Accord updates can resume.
+
 Records are under Accord's configuration directory at `manual-fallback/<hashed-character-key>/`. An immutable `original-*.json` snapshot is written before the active `pending.json` journal and before any native mutation. Phases Preparing/Manual/Restoring permit restart recovery from either original or manual assignments. Read-back failures attempt rollback of every touched slot. A second logout while already manual never replaces the original snapshot.
 
 If a destination becomes game-shared or contains an outside edit matching neither snapshot, automatic restoration pauses with an explanation; both the edit and original backup remain. Deselected jobs are not rewritten, and their original assignments remain in the archived snapshot. PvP-mode logout writes saved PvE storage without modifying live or saved PvP slots.
