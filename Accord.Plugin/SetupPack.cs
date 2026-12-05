@@ -307,6 +307,7 @@ internal sealed class SetupPack
         38 => [4012, 4032, 4033, 4041, 4022, 4049], // Partner selection and Improvisation on both damage paths.
         23 => [3047, 3046, 3070], // Paean (both damage paths), Nature's Minne.
         27 => [17028, 17056, 17029, 17059], // Rekindle and the conditional Lux Solaris heal.
+        35 => [13026, 13222], // Predictive self-Vercure on both damage paths; manual Vercure stays available.
         _ => [],
     };
 

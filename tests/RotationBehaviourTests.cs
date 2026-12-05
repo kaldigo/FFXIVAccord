@@ -12,6 +12,18 @@ internal static class RotationBehaviourTests
         void Check(bool condition, string reason) { count++; if (!condition) throw new Exception("Rotation behaviour: " + reason); }
         T Clone<T>(T value) => JsonConvert.DeserializeObject<T>(JsonConvert.SerializeObject(value))!;
         var pack = new SetupPack();
+        var rdm = pack.Find(35)!;
+        var rdmSettings = new AccordSettings { ActiveJobs = [35] };
+        foreach (bool support in new[] { false, true })
+        {
+            rdmSettings.Variants[VariantId.Support] = support;
+            var resolved = pack.Resolve(rdm, rdmSettings);
+            var ids = resolved.Settings["EnabledActionsV6"]!.AsArray().Select(n => n!.GetValue<int>()).ToHashSet();
+            Check(ids.Contains(13026) == support && ids.Contains(13222) == support, "RDM self Vercure follows support on both routes");
+            Check(resolved.Slots.Any(s => s.Action == "Vercure"), "Manual Vercure must survive automatic support");
+        }
+        rdmSettings.Layouts.Classes[35] = new() { Automation = new() { [VariantId.Support] = false } };
+        Check(!pack.Resolve(rdm, rdmSettings).Settings["EnabledActionsV6"]!.AsArray().Any(n => n!.GetValue<int>() == 13026), "RDM job support override must be respected");
         var oldRotation = JsonConvert.DeserializeObject<RotationPreferences>("{\"Openers\":false}")!.Over(RotationPreferences.Defaults());
         Check(oldRotation.TankShortDefenses == true && oldRotation.TankSelfRecovery == true && oldRotation.Openers == false,
             "Old settings inherit tank permissions without resetting their existing choices");
