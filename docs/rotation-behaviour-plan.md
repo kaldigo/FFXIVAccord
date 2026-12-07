@@ -61,3 +61,8 @@ The plan review found and corrected the missing normal role-automation resolutio
 ## Red Mage Auto support — 2026-12-05
 
 Auto support enables self-Vercure on both damage routes and retains the manual Vercure button. Wrath uses existing route-specific HP thresholds and predictive recovery logic, explicitly targets self, and does not suppress self-care when a party healer is present. Automatic resurrection prioritizes downed healers and can prepare Dualcast with Vercure when Swiftcast is unavailable, while reserving the combined MP cost and retaining incoming-raise checks. Turning Support off removes automatic self-healing and raise preparation without removing manual controls.
+
+
+## Red Mage Variant recovery follow-up — 2026-12-07
+
+Auto support prefers available Variant Cure over Vercure and coordinates forecasts, current healing and Rehabilitation to avoid repeated top-ups. Manual Vercure remains available. Either damage button continues the active melee/finisher sequence, including Manafication variants. Automatic Manafication waits for completion; emergency recovery remains available.
