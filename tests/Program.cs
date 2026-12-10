@@ -187,6 +187,13 @@ foreach (var job in pack.Data.Jobs)
         Check(ids.Distinct().Count() == ids.Length, $"Duplicate enabled presets: {job.Job}/{mask}");
         Check(ids.All(job.OwnedPresetIds.Contains), $"Preset ownership violation: {job.Job}/{mask}");
         var current = job.Settings["EnabledActionsV6"]!.AsArray().Select(n => n!.GetValue<int>()).Append(-123).ToHashSet();
+        if (job.JobId == 35)
+        {
+            current.Remove(13406); // Existing installation: children survived, root was disabled.
+            current.Add(13407); current.Add(13408);
+            pack.ApplyMembership(job, settings, current);
+            Check(current.Contains(13406), "Prepared RDM repairs its manual raise selector with Support on or off.");
+        }
         var uncontrolled = current.Except(pack.ControlledPresets(job)).ToHashSet();
         var reverse = new AccordSettings();
         foreach (var definition in VariantDefinitions.All) reverse.Variants[definition.Id] = !settings.Enabled(definition.Id);

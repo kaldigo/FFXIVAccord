@@ -134,6 +134,7 @@ internal sealed class SetupPack
             AutoMechanics = settings.Enabled(VariantId.ClassMechanics, job.JobId),
         });
         var enabled = result.Settings["EnabledActionsV6"]!.AsArray().Select(n => n!.GetValue<int>()).ToHashSet();
+        enabled.UnionWith(RequiredManualPresets(job.JobId));
         foreach (var id in SupportPresets(job.JobId))
         {
             if (settings.Enabled(VariantId.Support, job.JobId)) enabled.Add(id);
@@ -301,6 +302,9 @@ internal sealed class SetupPack
         }
     }
 
+    // Manual intent selectors stay available independently of automation toggles.
+    internal static int[] RequiredManualPresets(uint job) => job == 35 ? [13406] : [];
+
     internal static int[] SupportPresets(uint job) => job switch
     {
         20 => [9097], // Mantra: same party-healing intent on both damage paths.
@@ -353,7 +357,7 @@ internal sealed class SetupPack
     // options are applied once during preparation, never on checkbox/DTR changes.
     internal HashSet<int> ControlledPresets(JobPreset job) => new[] { job.AutoBurst, job.AutoMitigation, job.AutoMechanics }
         .Where(v => v is not null).SelectMany(v => v!.Enable.Concat(v.Disable))
-        .Concat(ManualProtectionPresets(job.JobId)).Concat(SupportPresets(job.JobId)).Concat(ProtectionPresets(job.JobId)).Concat(BurstPresets(job.JobId))
+        .Concat(RequiredManualPresets(job.JobId)).Concat(ManualProtectionPresets(job.JobId)).Concat(SupportPresets(job.JobId)).Concat(ProtectionPresets(job.JobId)).Concat(BurstPresets(job.JobId))
         .Concat(job.JobId == 30 ? new[] { 10036, 10040 } : job.JobId == 32 ? new[] { 5121 } : Array.Empty<int>())
         .Concat(job.JobId == 38 ? new[] { 4018, 4045, 4019, 4046, 4175 } : Array.Empty<int>())
         .Concat(job.JobId == 31 ? new[] { 8305 } : Array.Empty<int>())
