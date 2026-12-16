@@ -22,8 +22,9 @@ internal static class WrathSettingsPanel
     internal static void ApplyVerified()
     {
         var desired = WrathPreferences.Resolve(Plugin.Instance.Settings.WrathPreferences);
-        desired["AutoRoleMechanics"] = Player.Available && !SetupController.IsPvP &&
-            Plugin.Instance.Settings.EffectiveRoleMechanics((uint)Player.Job);
+        desired["AutoRoleMechanics"] = Player.Available && (SetupController.IsPvP
+            ? Plugin.Instance.Settings.Enabled(VariantId.RoleMechanics, (uint)Player.Job, true)
+            : Plugin.Instance.Settings.EffectiveRoleMechanics((uint)Player.Job));
         JObject? actual;
         try { actual = WrathPreferences.Apply(desired, () => Call("read"), changes => Call(changes.ToString(Formatting.None)), lastVerified); }
         catch { lastVerified = null; throw; }

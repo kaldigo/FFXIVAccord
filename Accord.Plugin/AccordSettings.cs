@@ -33,6 +33,7 @@ public sealed class AccordSettings : Dalamud.Configuration.IPluginConfiguration
 
     public bool EmergencyRotation { get; set; }
     public bool ContinuousDiagnostics { get; set; }
+    public bool PvpAutoRotationEnabled { get; set; }
     public bool AutoRotationEnabled { get; set; }
     public bool AutoAcceptRaise { get; set; } = true;
     public bool FollowAutoDuty { get; set; }

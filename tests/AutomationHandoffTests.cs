@@ -35,6 +35,11 @@ internal static class AutomationHandoffTests
         int checks = 0;
         void Check(bool value, string message) { checks++; if (!value) throw new Exception(message); }
         var capability = JObject.Parse("{'Success':true,'Version':1,'Build':'build-id','Running':false,'Managed':false}");
+        Check(AutomationPreference.Match(1293) == "Crystalline Conflict" && AutomationPreference.Match(554) == "Frontline", "PvP arenas");
+        Check(AutomationPreference.Match(791) == null && AutomationPreference.Match(250) == null && AutomationPreference.Match(0) == null, "Unsupported PvP stays paused");
+        Check(AutomationPreference.MatchRunner(true, true) == AutomaticRunner.Wrath && AutomationPreference.MatchRunner(true, false) == AutomaticRunner.Off && AutomationPreference.MatchRunner(false, true) == AutomaticRunner.Off, "Only compatible Wrath runs PvP");
+        var settings = Newtonsoft.Json.JsonConvert.DeserializeObject<AccordSettings>("{'AutoRotationEnabled':true}")!;
+        Check(!settings.PvpAutoRotationEnabled && settings.AutoRotationEnabled, "No inherited PvE auto on upgrade");
         Check(EngineAvailability.Compatible(true, capability), "Compatible idle fork should be selectable");
         Check(!EngineAvailability.Compatible(false, capability), "Installed but disabled plugin should not be offered as usable");
         Check(!EngineAvailability.Compatible(true, null), "Missing fork API should not be offered");
