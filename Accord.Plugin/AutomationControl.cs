@@ -12,6 +12,8 @@ internal sealed class AutomationControl : IDisposable
 {
     private sealed class Endpoint(string plugin, string name) : IRunnerEndpoint
     {
+        internal bool PvpCapable { get; private set; }
+        internal uint MatchTerritory;
         internal bool Loaded => Svc.PluginInterface.InstalledPlugins.Any(p => p.InternalName == plugin && p.IsLoaded);
         internal bool Compatible()
         {
@@ -21,6 +23,7 @@ internal sealed class AutomationControl : IDisposable
                 var response = JObject.Parse(AccordDiagnostics.IntegrationTrace.Call(name,
                     () => Svc.PluginInterface.GetIpcSubscriber<string, string>(name).InvokeFunc(new JObject { ["Command"] = "status" }.ToString()),
                     input: new { Command = "status" }));
+                PvpCapable = response.Value<bool>("PvpRunner");
                 return EngineAvailability.Compatible(Loaded, response);
             }
             catch { return false; }
@@ -29,6 +32,7 @@ internal sealed class AutomationControl : IDisposable
         {
             if (!Loaded) return new(false, false, false, false, "", Absent: true);
             var request = new JObject { ["Command"] = command, ["Token"] = token.ToString() };
+            if (plugin == "WrathCombo" && command == "start") request["PvpTerritory"] = MatchTerritory;
             AccordDiagnostics.DiagnosticLog.Event("Handoff.Request", () => new { Endpoint = name, Command = command, Token = token });
             var response = JObject.Parse(AccordDiagnostics.IntegrationTrace.Call(name,
                 () => Svc.PluginInterface.GetIpcSubscriber<string, string>(name).InvokeFunc(request.ToString()),
@@ -46,7 +50,13 @@ internal sealed class AutomationControl : IDisposable
     private readonly ICallGateProvider<string, string> api = Svc.PluginInterface.GetIpcProvider<string, string>("Accord.AutomationRunner.v1");
     private readonly IDtrBarEntry entry = Svc.DtrBar.Get("Accord Auto rotation");
     private bool wrathAvailable, rsrAvailable, initialized, used;
-    private bool pvpPaused, waitingForCombatJob;
+    private bool pvpPaused, waitingForCombatJob, inPvp;
+    private string? match;
+    private bool EnabledHere
+    {
+        get => inPvp ? Settings.PvpAutoRotationEnabled : Settings.AutoRotationEnabled;
+        set { if (inPvp) Settings.PvpAutoRotationEnabled = value; else Settings.AutoRotationEnabled = value; }
+    }
     private readonly AutoDutyStart autoDutyStart = new();
     private const string CombatJobStatus = "Waiting for a combat job";
     private bool RunnerPaused => pvpPaused || waitingForCombatJob;
@@ -56,21 +66,22 @@ internal sealed class AutomationControl : IDisposable
     private string settingsError = "", lastStatus = "", activityStatus = "";
     private AccordSettings Settings => Plugin.Instance.Settings;
     internal bool RsrAvailable => rsrAvailable;
-    internal bool CanAcceptRaise => Desired != AutomaticRunner.Off && handoff.IsCoordinating;
+    internal bool CanAcceptRaise => !inPvp && Desired != AutomaticRunner.Off && handoff.IsCoordinating;
     internal bool UsesRsrPositionals => handoff.Owner == AutomaticRunner.Rsr || handoff.Requested == AutomaticRunner.Rsr;
-    private AutomaticRunner Selected => EngineAvailability.Resolve(Settings.AutomaticEngine, wrathAvailable, rsrAvailable);
+    private AutomaticRunner Selected => inPvp ? AutomationPreference.MatchRunner(match != null, wrathAvailable && wrath.PvpCapable) : EngineAvailability.Resolve(Settings.AutomaticEngine, wrathAvailable, rsrAvailable);
     private string EngineLabel => Selected == AutomaticRunner.Off ? "Waiting for a compatible engine" : Selected.ToString();
-    private AutomaticRunner Desired => Settings.EmergencyRotation ? AutomaticRunner.Off : AutomationPreference.Resolve(Settings.AutoRotationEnabled, Selected, RunnerPaused);
-    private string Status => pvpPaused && Settings.AutoRotationEnabled && handoff.IsCoordinating
-        ? "Auto rotation paused in PvP." : waitingForCombatJob && Settings.AutoRotationEnabled && !Settings.EmergencyRotation
-        ? CombatJobStatus : Settings.AutoRotationEnabled && Selected == AutomaticRunner.Off ? EngineLabel : settingsError.Length > 0 ? settingsError : handoff.Status;
+    private AutomaticRunner Desired => Settings.EmergencyRotation ? AutomaticRunner.Off : AutomationPreference.Resolve(EnabledHere, Selected, RunnerPaused);
+    private string Status => inPvp && match != null && !wrath.PvpCapable ? "Update Wrath for PvP auto rotation." :
+        pvpPaused && inPvp
+        ? "Auto rotation paused outside supported PvP matches." : waitingForCombatJob && EnabledHere && !Settings.EmergencyRotation
+        ? CombatJobStatus : EnabledHere && Selected == AutomaticRunner.Off ? EngineLabel : settingsError.Length > 0 ? settingsError : handoff.Status;
     private void Discover() { wrathAvailable = wrath.Compatible(); rsrAvailable = rsr.Compatible(); }
     private readonly IDtrBarEntry backup = Svc.DtrBar.Get("Accord Wrath backup");
     private readonly ICallGateProvider<bool> backupArmed = Svc.PluginInterface.GetIpcProvider<bool>("Accord.EmergencyHotbarsArmed.v1");
     internal AutomationControl()
     {
         handoff = new(wrath, rsr);
-        external = new(() => Selected, () => Settings.AutoRotationEnabled, Request);
+        external = new(() => Selected, () => EnabledHere, Request);
         external.Register();
         api.RegisterFunc(Request);
         backupArmed.RegisterFunc(() => Svc.Framework.IsInFrameworkUpdateThread && Settings.EmergencyRotation &&
@@ -79,7 +90,7 @@ internal sealed class AutomationControl : IDisposable
         backup.OnClick = args => ToggleBackup();
         entry.Shown = true;
         entry.Text = new SeStringBuilder().AddIcon(BitmapFontIcon.ElementLightning).AddText(" M").Build();
-        entry.OnClick = _ => Queue(Settings.AutoRotationEnabled ? "off" : "on");
+        entry.OnClick = _ => Queue(EnabledHere ? "off" : "on");
     }
     private void ToggleBackup() => _ = Svc.Framework.RunOnTick(() =>
         {
@@ -128,7 +139,19 @@ internal sealed class AutomationControl : IDisposable
     {
         long now = Environment.TickCount64;
         bool loading = HotbarLayoutStore.Loading;
-        pvpPaused = AutomationPreference.PvPPaused(pvpPaused, Svc.ClientState.IsPvP || SetupController.IsPvP, loading || !Svc.ClientState.IsLoggedIn);
+        bool pvp = AutomationPreference.PvPPaused(inPvp, Svc.ClientState.IsPvP || SetupController.IsPvP, loading || !Svc.ClientState.IsLoggedIn);
+        uint territory = pvp && !loading && Svc.ClientState.IsLoggedIn ? Svc.ClientState.TerritoryType : 0u;
+        if (inPvp != pvp || wrath.MatchTerritory != territory)
+        {
+            if (handoff.IsCoordinating) handoff.Request(AutomaticRunner.Off, now);
+            inPvp = pvp;
+            match = AutomationPreference.Match(territory);
+            wrath.MatchTerritory = territory;
+            nextDiscovery = nextAttempt = 0;
+            settingsError = "";
+            AccordDiagnostics.DiagnosticLog.Event("PvP.Mode", () => new { territory, match, EnabledHere });
+        }
+        pvpPaused = inPvp && (match == null || !wrath.PvpCapable || !wrathAvailable);
         uint job = ECommons.GameHelpers.Player.Available ? (uint)ECommons.GameHelpers.Player.Job : 0;
         waitingForCombatJob = AutomationPreference.WaitingForCombatJob(job);
         // Cancel even a pending start before renewing the lease could grant it.
@@ -159,12 +182,12 @@ internal sealed class AutomationControl : IDisposable
                 catch { activityStatus = "AutoDuty is unavailable. The normal auto rotation toggle still works."; }
             }
             else activityStatus = "AutoDuty does not start Accord automation.";
-            if (autoDutyStart.Observe(Settings.FollowAutoDuty, dutyRunning) && !Settings.AutoRotationEnabled)
+            if (autoDutyStart.Observe(Settings.FollowAutoDuty && !inPvp, dutyRunning) && !EnabledHere)
             {
                 // Persist the same preference as a manual on request. Completion,
                 // pauses and IPC loss must not switch it off or repeat this request.
                 Request("on");
-                AccordDiagnostics.DiagnosticLog.Event("Automation.AutoDutyStart", () => new { Enabled = Settings.AutoRotationEnabled });
+                AccordDiagnostics.DiagnosticLog.Event("Automation.AutoDutyStart", () => new { Enabled = EnabledHere });
             }
         }
         bool verified = true;
@@ -208,12 +231,12 @@ internal sealed class AutomationControl : IDisposable
         }
         RecordStatus();
         string status = Status;
-        var display = (Settings.EmergencyRotation, Settings.AutoRotationEnabled, handoff.Owner, Selected, status);
+        var display = (Settings.EmergencyRotation, EnabledHere, handoff.Owner, Selected, status);
         if (displayed == display) return;
         displayed = display;
         entry.Text = new SeStringBuilder().AddIcon(BitmapFontIcon.ElementLightning)
-            .AddText(handoff.Owner != AutomaticRunner.Off ? " A" : Settings.AutoRotationEnabled ? " \u2026" : " M").Build();
-        entry.Tooltip = (Settings.EmergencyRotation ? "Wrath backup active. Automatic execution is paused." : status) + "\nAuto rotation setting: " + (Settings.AutoRotationEnabled ? "on" : "off") + ". Selected engine: " + EngineLabel + ". Click to change the saved choice.";
+            .AddText(handoff.Owner != AutomaticRunner.Off ? " A" : EnabledHere ? " \u2026" : " M").Build();
+        entry.Tooltip = (inPvp ? (match ?? "PvP") + " — " : "") + (Settings.EmergencyRotation ? "Wrath backup active. Automatic execution is paused." : status) + "\nAuto rotation setting: " + (EnabledHere ? "on" : "off") + ". Selected engine: " + EngineLabel + ". Click to change the saved choice.";
     }
     private void RecordStatus()
     {
@@ -221,8 +244,8 @@ internal sealed class AutomationControl : IDisposable
         if (status != lastStatus)
         {
             // Retain transitions even when temporary detailed capture is off.
-            Svc.Log.Information("Accord automation: {Status}; saved enabled={Enabled}; engine={Engine}", status, Settings.AutoRotationEnabled, Selected);
-            AccordDiagnostics.DiagnosticLog.Event("Automation.StateChanged", () => new { Status = status, Enabled = Settings.AutoRotationEnabled, Engine = Selected.ToString() });
+            Svc.Log.Information("Accord automation: {Status}; saved enabled={Enabled}; engine={Engine}", status, EnabledHere, Selected);
+            AccordDiagnostics.DiagnosticLog.Event("Automation.StateChanged", () => new { Status = status, Enabled = EnabledHere, Engine = Selected.ToString() });
             lastStatus = status;
         }
     }
@@ -232,10 +255,10 @@ internal sealed class AutomationControl : IDisposable
         command = command.ToLowerInvariant();
         if (command == "status") return Status;
         if (command is not ("on" or "off")) return "Choose on, off or status. Select the automatic engine in Accord.";
-        bool previous = Settings.AutoRotationEnabled;
-        Settings.AutoRotationEnabled = command == "on";
+        bool previous = EnabledHere;
+        EnabledHere = command == "on";
         try { Svc.PluginInterface.SavePluginConfig(Settings); }
-        catch { Settings.AutoRotationEnabled = previous; throw; }
+        catch { EnabledHere = previous; throw; }
         AccordDiagnostics.DiagnosticLog.Event("Automation.Command", () => new { Command = command });
         nextAttempt = 0;
         settingsError = "";
@@ -250,7 +273,7 @@ internal sealed class AutomationControl : IDisposable
         AccordControls.Flag("accept-raise","Accept incoming raises in auto mode",()=>Settings.AutoAcceptRaise,SetAcceptRaise,
             "Accept a player's resurrection while auto rotation is enabled. Does not return to the start or accept other prompts."));
     internal string HeaderEngine => Selected == AutomaticRunner.Off ? "" : Selected == AutomaticRunner.Rsr ? "RSR" : "Wrath";
-    internal void DrawDock() => AccordControls.Dock(Settings.AutoRotationEnabled, value => Queue(value ? "on" : "off"));
+    internal void DrawDock() => AccordControls.Dock(EnabledHere, value => Queue(value ? "on" : "off"));
     internal void Draw()
     {
         ImGui.TextWrapped(Settings.EmergencyRotation ? "Wrath backup active. Automatic execution is paused." : Status);
@@ -258,6 +281,7 @@ internal sealed class AutomationControl : IDisposable
     }
     private void DrawEngine()
     {
+        if (inPvp) { ImGui.TextWrapped("PvP uses Wrath. Auto rotation is remembered separately from PvE."); return; }
         string[] choices = (wrathAvailable, rsrAvailable) switch
         {
             (true, true) => ["Wrath", "RSR"],

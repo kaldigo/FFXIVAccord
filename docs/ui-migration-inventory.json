@@ -158,8 +158,8 @@
     },
     "Accord.Plugin/WrathSettingsPanel.cs": {
       "previousSha256": "a05a232d60e504ce0632bf9363d5c90488365bf67cde0bd169ab48db64a6d461",
-      "sha256": "4f74bbe962e5c6f6fda692e58daaeeeb8f3376996e82693d61c86a28b163a1c1",
-      "reason": "Expose the shared tank AoE ranged fallback option under Job preferences / Tanks. Reviewed integration-only change: wrap the existing IPC invocation with endpoint timing; request payloads, validation, settings defaults, persistence and UI behavior are unchanged. Frame/IPC and movement regressions cover the diagnostic boundary.",
+      "sha256": "60c39021b1c0cd15f0686880947449b8c574ad5c2a9c7450ee138a5129b4ac98",
+      "reason": "Expose the shared tank AoE ranged fallback option under Job preferences / Tanks. Reviewed integration-only change: wrap the existing IPC invocation with endpoint timing; request payloads, validation, settings defaults, persistence and UI behavior are unchanged. Frame/IPC and movement regressions cover the diagnostic boundary. Apply the existing role permission with its PvP overrides in matches.",
       "integrationPreviousSha256": "94c2a6f3839bb5862157d30d69a4e80e0577d287f108146945545b081442ab9f"
     },
     "Accord.Plugin/RsrSettingsPanel.cs": {
@@ -174,8 +174,8 @@
     },
     "Accord.Plugin/AccordSettings.cs": {
       "previousSha256": "3aa5a1324b61509a210ee36422371f5e5444075408f5760316214f70fa25db3f",
-      "sha256": "41b05378eb89a4eaf0841817e6c471d54cbb8ab3bc716b6efa22675b57e676cf",
-      "reason": "Authorized auto-mode raise acceptance adds the persistent AutoAcceptRaise opt-out, enabled by default. Existing automation and engine settings are preserved; upgrade and persistence regressions cover the new field."
+      "sha256": "69578c2730cfdd575ea43c4e99a75b8b1a706ea0e0298559e57862c0d208b94f",
+      "reason": "Authorized auto-mode raise acceptance adds the persistent AutoAcceptRaise opt-out, enabled by default. Existing automation and engine settings are preserved; upgrade and persistence regressions cover the new field. Store PvP auto separately with a default of off. Existing PvE intent survives an upgrade."
     },
     "Accord.Plugin/AccordUi.cs": {
       "previousSha256": "7265282d6c9ddf01803825846ff14a5674d25481bcae70ba4e8ee7e735efbfde",
