@@ -70,7 +70,7 @@ internal sealed class AccordWindow : Window
         AccordControls.Flag("role-distances", "Use target distances by role",
             () => setup.Settings.BossModMovement.UseRoleDistances,
             value => setup.Run(() => setup.SetBossModMovement(setup.Settings.BossModMovement with { UseRoleDistances = value })),
-            "Apply to selected PvE combat jobs."),
+            "Saves the current PvE role in BossMod Reborn on job or setting changes. Turning this off keeps the saved distances."),
         new Setting("target-distances", "Target distances by role (yalms)", () => {}, "melee tank ranged healer minimum maximum")
         {
             Visible = () => setup.Settings.BossModMovement.UseRoleDistances,
@@ -89,19 +89,27 @@ internal sealed class AccordWindow : Window
     {
         var saved = setup.Settings.BossModMovement;
         var movement = saved;
-        float meleeMax = saved.Distances(JobRole.Melee)!.Value.Maximum;
-        var (rangedMin, rangedMax) = saved.Distances(JobRole.PhysicalRanged)!.Value;
         const float gap = BossModMovementSettings.MinimumBand;
         const float lowerMax = BossModMovementSettings.MinimumMaximum;
-        if (ImGui.SliderFloat("Melee and tank max", ref meleeMax, lowerMax, 3, "%.1f"))
-            movement = movement with { MeleeMaximum = meleeMax };
-        if (ImGui.SliderFloat("Ranged and healer min", ref rangedMin, gap, rangedMax - gap, "%.1f"))
-            movement = movement with { RangedMinimum = rangedMin };
-        if (ImGui.SliderFloat("Ranged and healer max", ref rangedMax, Math.Max(lowerMax, rangedMin + gap), 25, "%.1f"))
-            movement = movement with { RangedMaximum = rangedMax };
+        foreach (var role in new[] { JobRole.Melee, JobRole.Tank })
+        {
+            var (min, max) = saved.Distances(role)!.Value;
+            bool changed = ImGui.SliderFloat($"{role} min", ref min, gap, max - gap, "%.1f");
+            changed |= ImGui.SliderFloat($"{role} max", ref max, Math.Max(lowerMax, min + gap), 3, "%.1f");
+            if (changed)
+                movement = role == JobRole.Melee
+                    ? movement with { MeleeMinimum = min, MeleeMaximum = max }
+                    : movement with { TankMinimum = min, TankMaximum = max };
+        }
+        float ranged = saved.Distances(JobRole.PhysicalRanged)!.Value.Maximum;
+        float healer = saved.Distances(JobRole.Healer)!.Value.Maximum;
+        if (ImGui.SliderFloat("Ranged DPS max", ref ranged, lowerMax, 25, "%.1f"))
+            movement = movement with { RangedMaximum = ranged };
+        if (ImGui.SliderFloat("Healer max", ref healer, lowerMax, 25, "%.1f"))
+            movement = movement with { HealerMaximum = healer };
         if (movement != saved)
             setup.Run(() => setup.SetBossModMovement(movement));
-        ImGui.TextWrapped("Follow target uses the full range. Movement presets use the maximum through Stay within range of target.");
+        ImGui.TextWrapped("Enable Follow target in BossMod. Distances are measured between hitboxes. Ranged DPS and healers have no minimum. Movement presets can override these preferences.");
     }
 
     private Topic[]? Topics(TaskPage task)=>task switch {

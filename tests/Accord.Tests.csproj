@@ -37,6 +37,7 @@
     <Compile Include="../Accord.Plugin/PveLayoutPlan.cs" Link="PveLayoutPlan.cs" />
     <Compile Include="../Accord.Plugin/LiveUpdateState.cs" Link="LiveUpdateState.cs" />
     <Compile Include="../Accord.Plugin/MigrationPreparation.cs" Link="MigrationPreparation.cs" />
+    <Compile Include="../Accord.Plugin/BossModRoleDistances.cs" Link="BossModRoleDistances.cs" />
     <Compile Include="../Accord.Plugin/AccordSettings.cs" Link="AccordSettings.cs" />
     <Compile Include="../Accord.Plugin/SetupPack.cs" Link="SetupPack.cs" />
     <Compile Include="$(EngineSourceRoot)/WrathCombo/Engine/ForkIdentityMigration.cs" Link="ForkIdentityMigration.cs" />

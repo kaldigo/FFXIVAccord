@@ -96,22 +96,35 @@ public sealed class AccordSettings : Dalamud.Configuration.IPluginConfiguration
 public sealed record BossModMovementSettings(
     bool UseRoleDistances = false,
     bool FollowWrathPositionals = false,
-    float MeleeMaximum = 2.6f,
-    float RangedMinimum = 4f,
-    float RangedMaximum = 10f)
+    float MeleeMaximum = 2.5f,
+    float RangedMinimum = 0f, // Retain the legacy setting for configuration compatibility.
+    float RangedMaximum = 15f)
 {
+    // Property initializers also apply when older JSON lacks these fields.
+    public float MeleeMinimum { get; init; } = 0.5f;
+    public float TankMinimum { get; init; } = 0.5f;
+    public float TankMaximum { get; init; } = 2f;
+    public float HealerMaximum { get; init; } = 12f;
+
     internal const float MinimumBand = 0.1f;
     internal const float MinimumMaximum = 1.1f;
 
     internal (float Minimum, float Maximum)? Distances(JobRole role)
     {
-        if (!UseRoleDistances || role == JobRole.Noncombat) return null;
-        // A nonzero minimum enables BossMod's target-centered distance band.
+        if (!UseRoleDistances) return null;
         if (role is JobRole.Melee or JobRole.Tank)
-            return (MinimumBand, Normalize(MeleeMaximum, MinimumMaximum, 3, 2.6f));
-
-        float max = Normalize(RangedMaximum, MinimumMaximum, 25, 10);
-        return (Normalize(RangedMinimum, MinimumBand, max - MinimumBand, 4), max);
+        {
+            bool tank = role == JobRole.Tank;
+            float max = Normalize(tank ? TankMaximum : MeleeMaximum, MinimumMaximum, 3, tank ? 2 : 2.5f);
+            return (Normalize(tank ? TankMinimum : MeleeMinimum, MinimumBand, max - MinimumBand, 0.5f), max);
+        }
+        // A positive minimum makes ranged players back away when a boss approaches.
+        return role switch
+        {
+            JobRole.Healer => (0, Normalize(HealerMaximum, MinimumMaximum, 25, 12)),
+            JobRole.PhysicalRanged or JobRole.MagicalRanged => (0, Normalize(RangedMaximum, MinimumMaximum, 25, 15)),
+            _ => null,
+        };
     }
 
     private static float Normalize(float value, float lower, float upper, float fallback)

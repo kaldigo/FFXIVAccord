@@ -44,14 +44,61 @@ var bossModMovement = new AccordSettings().BossModMovement;
 Check(!bossModMovement.FollowWrathPositionals && bossModMovement.Distances(JobRole.Melee) is null,
     "BossMod movement must be opt-in.");
 bossModMovement = bossModMovement with { UseRoleDistances = true };
-Check(bossModMovement.Distances(JobRole.Melee) == (0.1f, 2.6f) &&
-    bossModMovement.Distances(JobRole.Tank) == bossModMovement.Distances(JobRole.Melee) &&
-    bossModMovement.Distances(JobRole.PhysicalRanged) == (4f, 10f) &&
+Check(bossModMovement.Distances(JobRole.Melee) == (0.5f, 2.5f) &&
+    bossModMovement.Distances(JobRole.Tank) == (0.5f, 2f) &&
+    bossModMovement.Distances(JobRole.PhysicalRanged) == (0f, 15f) &&
     bossModMovement.Distances(JobRole.MagicalRanged) == bossModMovement.Distances(JobRole.PhysicalRanged) &&
-    bossModMovement.Distances(JobRole.Healer) == bossModMovement.Distances(JobRole.PhysicalRanged) &&
+    bossModMovement.Distances(JobRole.Healer) == (0f, 12f) &&
     bossModMovement.Distances(JobRole.Noncombat) is null, "BossMod movement must use the appropriate role band.");
-Check((bossModMovement with { RangedMinimum = 20, RangedMaximum = 5 }).Distances(JobRole.Healer) == (4.9f, 5f),
-    "BossMod movement must keep the minimum below the maximum.");
+var legacyDistances = Newtonsoft.Json.JsonConvert.DeserializeObject<BossModMovementSettings>(
+    """{"UseRoleDistances":true,"RangedMinimum":4,"RangedMaximum":10,"MeleeMaximum":2.6}""")!;
+Check(legacyDistances.Distances(JobRole.PhysicalRanged) == (0,10) &&
+    legacyDistances.Distances(JobRole.Healer) == (0,12) && legacyDistances.Distances(JobRole.Melee) == (0.5f,2.6f),
+    "Old maximums survive, obsolete ranged minimum does not force retreat");
+Check((bossModMovement with { TankMinimum = 5, TankMaximum = 2 }).Distances(JobRole.Tank) == (1.9f, 2f),
+    "BossMod minimum stays below maximum.");
+{
+    var sync = new BossModRoleDistances();
+    float low = 20, high = 25;
+    int reads = 0;
+    var written = new List<string>();
+    List<string> Read()
+    {
+        reads++;
+        return [$"RoleDistanceThresholds {{ Tank = TargetDistanceRange {{ Minimum = 0,5, Maximum = 2 }}, Ranged = TargetDistanceRange {{ Minimum = {low}, Maximum = {high} }} }}"];
+    }
+    bool Save(string command)
+    {
+        written.Add(command);
+        float n = float.Parse(command.Split(' ')[2], System.Globalization.CultureInfo.InvariantCulture);
+        if (command.StartsWith("/bmrai mindistance ")) low = Math.Min(n,high);
+        else high = Math.Max(n,low);
+        return true;
+    }
+    void Tick(long now, float min = 0, float max = 15) =>
+        sync.Update(now, 23, JobRole.PhysicalRanged, min, max, Read, Save);
+    Tick(0); Tick(600,0,10); Tick(800); Tick(1600);
+    Check(reads == 0, "Wait for role and slider changes");
+    Tick(1700);
+    Check(written.SequenceEqual(new[]{"/bmrai mindistance 0.0","/bmrai maxdistancetarget 15.0"}) && (low,high)==(0,15), "Lower minimum first");
+    int before = reads;
+    Tick(30000);
+    Check(reads == before, "No polling after confirmed save");
+    sync.Reset(); Tick(31000); Tick(32000);
+    Check(written.Count == 2 && reads == before+1, "Re-enable keeps saved settings and skips equal values");
+    Tick(33000,18,20); Tick(34000,18,20);
+    Check(written[2]=="/bmrai maxdistancetarget 20.0" && low==18 && high==20, "Raise maximum first");
+    Check(BossModRoleDistances.TryRead(Read(),JobRole.Tank,out var tankGap) && tankGap==(0.5f,2f), "Decimal comma and per-role selection");
+    Check(!BossModRoleDistances.TryRead(Read(),JobRole.Healer,out _), "Missing roles must never target another role");
+    int attempts = 0;
+    bool Unconfirmed(string command) { attempts++; return true; }
+    sync.Update(34100,25,JobRole.MagicalRanged,0,15,Read,Unconfirmed);
+    sync.Update(35000,25,JobRole.MagicalRanged,0,15,Read,Unconfirmed);
+    Check(sync.Update(45000,25,JobRole.MagicalRanged,0,15,Read,Unconfirmed).Length>0 && attempts==1,
+        "Do not repeat unconfirmed commands");
+    sync.Update(46000,24,JobRole.Healer,0,12,Read,Save);
+    Check(sync.Update(47000,24,JobRole.Healer,0,12,Read,Save).Length>0 && written.Count==4, "Fail closed for unknown thresholds");
+}
 checks += GatheringTests.Run();
 var sharedChoices=new AccordSettings {ActiveJobs=[19,38],LiveMode=true,ClearOtherActions=true};
 sharedChoices.Variants[VariantId.Burst]=true;

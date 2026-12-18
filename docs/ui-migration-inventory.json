@@ -173,9 +173,9 @@
       "reason": "Authorized tank defense implementation adds inherited, persistent TankShortDefenses and TankSelfRecovery permissions with enabled defaults for existing configurations. Existing fields and storage paths are preserved; cross-contract and role/job inheritance regressions cover both switches."
     },
     "Accord.Plugin/AccordSettings.cs": {
-      "previousSha256": "3aa5a1324b61509a210ee36422371f5e5444075408f5760316214f70fa25db3f",
-      "sha256": "69578c2730cfdd575ea43c4e99a75b8b1a706ea0e0298559e57862c0d208b94f",
-      "reason": "Authorized auto-mode raise acceptance adds the persistent AutoAcceptRaise opt-out, enabled by default. Existing automation and engine settings are preserved; upgrade and persistence regressions cover the new field. Store PvP auto separately with a default of off. Existing PvE intent survives an upgrade."
+      "previousSha256": "69578c2730cfdd575ea43c4e99a75b8b1a706ea0e0298559e57862c0d208b94f",
+      "sha256": "c859173df5beceb92b19613ddbccaab2db8f333d3641ac22e4bfc23f25d59db2",
+      "reason": "BossMod role distances add melee and tank minimums, a tank maximum and a healer maximum. Existing fields and the opt-in toggle are retained. Ranged minimum is ignored to prevent retreat. Legacy JSON and per-role defaults are covered by regression tests."
     },
     "Accord.Plugin/AccordUi.cs": {
       "previousSha256": "7265282d6c9ddf01803825846ff14a5674d25481bcae70ba4e8ee7e735efbfde",

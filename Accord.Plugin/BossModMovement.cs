@@ -32,6 +32,7 @@ internal sealed class BossModMovement : IDisposable
     private readonly FieldOverride useRsrPositional = new("AutorotationConfig", "FollowRSRDesiredPositional");
     private readonly PresetOverride rangeStrategy = new("StayCloseToTarget", "range");
     private readonly PresetOverride positionalStrategy = new("GoToPositional", "Positional");
+    private readonly BossModRoleDistances roleDistances = new();
     private long nextUpdate;
     private (string? Preset, JobRole Role, bool Rsr, bool AutoDuty, bool Distances, bool Positionals)? lastContext;
 
@@ -44,6 +45,7 @@ internal sealed class BossModMovement : IDisposable
         nextUpdate = now + 100;
 
         var preferences = setup.Settings.BossModMovement;
+        if (!preferences.UseRoleDistances) roleDistances.Reset();
         if (!preferences.UseRoleDistances && !preferences.FollowWrathPositionals && !HasOverrides)
         {
             Status = "";
@@ -53,6 +55,7 @@ internal sealed class BossModMovement : IDisposable
         var plugins = Svc.PluginInterface.InstalledPlugins;
         if (!plugins.Any(p => p.InternalName == "BossModReborn" && p.IsLoaded))
         {
+            roleDistances.Reset();
             minimum.Forget();
             maximum.Forget();
             useRsrPositional.Forget();
@@ -64,6 +67,7 @@ internal sealed class BossModMovement : IDisposable
 
         if (plugins.Any(p => p.InternalName == "BossMod" && p.IsLoaded))
         {
+            roleDistances.Reset();
             Status = "Use BossMod Reborn by itself to manage movement from Accord.";
             return;
         }
@@ -80,6 +84,7 @@ internal sealed class BossModMovement : IDisposable
         {
             if (!read.HasFunction || !setTransient.HasFunction || !setStrategy.HasFunction || !clearStrategy.HasFunction)
             {
+                roleDistances.Reset();
                 Status = "BossMod Reborn's temporary movement IPC is unavailable.";
                 return;
             }
@@ -93,9 +98,17 @@ internal sealed class BossModMovement : IDisposable
                 AccordDiagnostics.DiagnosticLog.Event("Movement.Context", () => new { Preset = preset, Role = role,
                     UsesRsrPositionals = usesRsrPositionals, AutoDuty = autoDuty, preferences.UseRoleDistances, preferences.FollowWrathPositionals });
             }
-            var distances = autoDuty ? null : preferences.Distances(role);
-            minimum.Apply(this, preset is null ? distances?.Minimum.ToString() : null);
-            maximum.Apply(this, preset is null ? distances?.Maximum.ToString() : null);
+            bool managed = autoDuty || preset?.StartsWith("BOCCHI ", StringComparison.OrdinalIgnoreCase) == true;
+            var distances = managed ? null : preferences.Distances(role);
+            string distanceStatus = "";
+            if (distances is { } band)
+                distanceStatus = roleDistances.Update(now, (uint)Player.Job, role, band.Minimum, band.Maximum,
+                    ReadRoleDistances, SaveRoleDistance);
+            else
+                roleDistances.Reset();
+            bool legacy = roleDistances.Legacy && preset is null;
+            minimum.Apply(this, legacy ? distances?.Minimum.ToString() : null);
+            maximum.Apply(this, legacy ? distances?.Maximum.ToString() : null);
             bool rangeApplied = rangeStrategy.Apply(this, preset,
                 preset is not null ? distances?.Maximum.ToString("0.0", CultureInfo.InvariantCulture) : null);
 
@@ -120,6 +133,8 @@ internal sealed class BossModMovement : IDisposable
             {
                 (JobRole.Noncombat, _, _, _) => "Movement settings apply to selected PvE combat classes.",
                 (_, true, _, _) => "AutoDuty is managing this movement preset.",
+                _ when distanceStatus.Length > 0 => distanceStatus,
+                _ when managed => "BOCCHI is managing movement distances.",
                 (_, _, false, _) => "Add Stay within range of target to this BossMod Reborn preset to use role distances.",
                 (_, _, _, false) => "Add Goes to specified positional to this BossMod Reborn preset to follow Wrath.",
                 (JobRole.Melee, _, _, _) when preferences.FollowWrathPositionals && usesRsrPositionals =>
@@ -140,6 +155,14 @@ internal sealed class BossModMovement : IDisposable
             Status = e.Message;
         }
     }
+
+    private List<string> ReadRoleDistances() =>
+        AccordDiagnostics.IntegrationTrace.Call("BossMod.Configuration/AIConfig.DistanceThresholds",
+            () => read.InvokeFunc(["AIConfig", "DistanceThresholds"], false));
+
+    private static bool SaveRoleDistance(string command) =>
+        AccordDiagnostics.IntegrationTrace.Call("BossMod.RoleDistance",
+            () => Svc.Commands.ProcessCommand(command), write: true, input: new { Command = command });
 
     private bool HasOverrides => minimum.Active || maximum.Active || useRsrPositional.Active ||
         rangeStrategy.Active || positionalStrategy.Active;

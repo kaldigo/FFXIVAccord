@@ -18,7 +18,8 @@ class MovementTraceTests(unittest.TestCase):
         get_preset = source[start:source.index('    public void Dispose()', start)]
         code = r'''
 using System; using System.Linq; using System.Collections.Generic; using System.Globalization; using System.Text.Json;
-enum JobRole { Noncombat,Melee,Ranged }
+enum JobRole { Noncombat,Melee,PhysicalRanged,MagicalRanged,Healer,Tank }
+static class Player { public static uint Job=30; }
 enum ConditionFlag { InCombat }
 static class Svc { internal static Conditions Condition=new(); }
 class Conditions { public bool this[ConditionFlag f]=>true; }
@@ -45,13 +46,16 @@ class BossModMovement {
  readonly Preferences preferences=new();
  (string? Preset,JobRole Role,bool Rsr,bool AutoDuty,bool Distances,bool Positionals)? lastContext;
 FIELDS
+ long now;
+ List<string> ReadRoleDistances()=>["Field not found DistanceThresholds, Valid fields:"];
+ bool SaveRoleDistance(string command)=>throw new Exception("Legacy settings must never send commands");
  internal BossModMovement(){
   read.InvokeFunc=(a,save)=>[Values[a[0]+"."+a[1]]];
   setTransient.InvokeFunc=a=>{Values[a[0]+"."+a[1]]=a[2];return [];};
   setStrategy.InvokeFunc=(name,module,track,value)=>true;clearStrategy.InvokeFunc=(name,module,track)=>true;
  }
 GETPRESET
- internal void Tick(string? name,bool usesRsrPositionals=false){activePreset.Name=name;var role=JobRole.Melee;var player=new Actor();
+ internal void Tick(string? name,bool usesRsrPositionals=false){now+=1000;activePreset.Name=name;var role=JobRole.Melee;var player=new Actor();
 RECONCILE
  }
 HELPERS
@@ -60,7 +64,7 @@ class Program {
  static void Check(bool b,string why){if(!b)throw new Exception(why);}
  static int Writes()=>AccordDiagnostics.IntegrationTrace.Calls.Count(c=>c.Write);
  static void Main(){
-  var movement=new BossModMovement();movement.Tick(null);
+  var movement=new BossModMovement();movement.Tick(null);movement.Tick(null);
   Check(Writes()==2,"Role distance writes changed");int count=Writes();movement.Tick(null);Check(Writes()==count,"Unchanged field values wrote repeatedly");
   movement.Tick("MyPreset");Check(movement.Values["AIConfig.MinDistance"]=="1" && movement.Values["AIConfig.MaxDistanceToTarget"]=="20","Prior user distances not restored");
   Check(movement.Values["AutorotationConfig.FollowRSRDesiredPositional"]=="False","Wrath positional ownership not applied");
@@ -72,6 +76,8 @@ class Program {
   count=Writes();int predictions=movement.wrathPositional.Calls;
   movement.Tick("AutoDuty");movement.Tick("AutoDuty Passive");
   Check(Writes()==count && movement.wrathPositional.Calls==predictions,"AutoDuty preset ownership was changed or positional prediction requested");
+  movement.Tick("BOCCHI AI MOB",true);movement.Tick("BOCCHI AI MOB",true);
+  Check(Writes()==count,"BOCCHI distance overrides must be left alone");
   movement.Tick("MyPreset",true);
   Check(movement.Values["AutorotationConfig.FollowRSRDesiredPositional"]=="True","RSR positional ownership changed");
   Check(AccordDiagnostics.IntegrationTrace.Calls.Any(c=>c.Name.StartsWith("BossMod.Configuration.SetTransient/") && c.Write),"Field write timing absent");
@@ -82,6 +88,7 @@ class Program {
         with tempfile.TemporaryDirectory() as directory:
             p = Path(directory)
             (p / 'Test.csproj').write_text('<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><Nullable>enable</Nullable></PropertyGroup></Project>', encoding='utf-8')
+            (p / 'Distances.cs').write_text((ROOT / 'Accord.Plugin/BossModRoleDistances.cs').read_text().replace('namespace Accord;', ''))
             (p / 'Program.cs').write_text(code, encoding='utf-8')
             result = subprocess.run(['dotnet', 'run', '--project', str(p / 'Test.csproj'), '-p:UseSharedCompilation=false'], capture_output=True, text=True, timeout=120)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
