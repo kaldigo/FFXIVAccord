@@ -94,7 +94,7 @@ internal sealed class AccordWindow : Window
         foreach (var role in new[] { JobRole.Melee, JobRole.Tank })
         {
             var (min, max) = saved.Distances(role)!.Value;
-            bool changed = ImGui.SliderFloat($"{role} min", ref min, gap, max - gap, "%.1f");
+            bool changed = ImGui.SliderFloat($"{role} min", ref min, BossModMovementSettings.HitboxGap, max - gap, "%.1f");
             changed |= ImGui.SliderFloat($"{role} max", ref max, Math.Max(lowerMax, min + gap), 3, "%.1f");
             if (changed)
                 movement = role == JobRole.Melee
@@ -109,7 +109,7 @@ internal sealed class AccordWindow : Window
             movement = movement with { HealerMaximum = healer };
         if (movement != saved)
             setup.Run(() => setup.SetBossModMovement(movement));
-        ImGui.TextWrapped("Enable Follow target in BossMod. Distances are measured between hitboxes. Ranged DPS and healers have no minimum. Movement presets can override these preferences.");
+        ImGui.TextWrapped("Enable Follow target in BossMod. Distances are measured between hitboxes. Ranged DPS and healers keep a 0.5y gap. Movement presets can override these preferences.");
     }
 
     private Topic[]? Topics(TaskPage task)=>task switch {

@@ -97,7 +97,7 @@ public sealed record BossModMovementSettings(
     bool UseRoleDistances = false,
     bool FollowWrathPositionals = false,
     float MeleeMaximum = 2.5f,
-    float RangedMinimum = 0f, // Retain the legacy setting for configuration compatibility.
+    float RangedMinimum = 0.5f, // Retain the legacy setting for configuration compatibility.
     float RangedMaximum = 15f)
 {
     // Property initializers also apply when older JSON lacks these fields.
@@ -106,6 +106,7 @@ public sealed record BossModMovementSettings(
     public float TankMaximum { get; init; } = 2f;
     public float HealerMaximum { get; init; } = 12f;
 
+    internal const float HitboxGap = 0.5f;
     internal const float MinimumBand = 0.1f;
     internal const float MinimumMaximum = 1.1f;
 
@@ -116,13 +117,13 @@ public sealed record BossModMovementSettings(
         {
             bool tank = role == JobRole.Tank;
             float max = Normalize(tank ? TankMaximum : MeleeMaximum, MinimumMaximum, 3, tank ? 2 : 2.5f);
-            return (Normalize(tank ? TankMinimum : MeleeMinimum, MinimumBand, max - MinimumBand, 0.5f), max);
+            return (Normalize(tank ? TankMinimum : MeleeMinimum, HitboxGap, max - MinimumBand, HitboxGap), max);
         }
-        // A positive minimum makes ranged players back away when a boss approaches.
+        // Ignore the legacy four-yalm ranged minimum. Keep only the shared hitbox gap.
         return role switch
         {
-            JobRole.Healer => (0, Normalize(HealerMaximum, MinimumMaximum, 25, 12)),
-            JobRole.PhysicalRanged or JobRole.MagicalRanged => (0, Normalize(RangedMaximum, MinimumMaximum, 25, 15)),
+            JobRole.Healer => (HitboxGap, Normalize(HealerMaximum, MinimumMaximum, 25, 12)),
+            JobRole.PhysicalRanged or JobRole.MagicalRanged => (HitboxGap, Normalize(RangedMaximum, MinimumMaximum, 25, 15)),
             _ => null,
         };
     }

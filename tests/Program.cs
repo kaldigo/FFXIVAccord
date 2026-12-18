@@ -46,15 +46,15 @@ Check(!bossModMovement.FollowWrathPositionals && bossModMovement.Distances(JobRo
 bossModMovement = bossModMovement with { UseRoleDistances = true };
 Check(bossModMovement.Distances(JobRole.Melee) == (0.5f, 2.5f) &&
     bossModMovement.Distances(JobRole.Tank) == (0.5f, 2f) &&
-    bossModMovement.Distances(JobRole.PhysicalRanged) == (0f, 15f) &&
+    bossModMovement.Distances(JobRole.PhysicalRanged) == (0.5f, 15f) &&
     bossModMovement.Distances(JobRole.MagicalRanged) == bossModMovement.Distances(JobRole.PhysicalRanged) &&
-    bossModMovement.Distances(JobRole.Healer) == (0f, 12f) &&
+    bossModMovement.Distances(JobRole.Healer) == (0.5f, 12f) &&
     bossModMovement.Distances(JobRole.Noncombat) is null, "BossMod movement must use the appropriate role band.");
 var legacyDistances = Newtonsoft.Json.JsonConvert.DeserializeObject<BossModMovementSettings>(
     """{"UseRoleDistances":true,"RangedMinimum":4,"RangedMaximum":10,"MeleeMaximum":2.6}""")!;
-Check(legacyDistances.Distances(JobRole.PhysicalRanged) == (0,10) &&
-    legacyDistances.Distances(JobRole.Healer) == (0,12) && legacyDistances.Distances(JobRole.Melee) == (0.5f,2.6f),
-    "Old maximums survive, obsolete ranged minimum does not force retreat");
+Check(legacyDistances.Distances(JobRole.PhysicalRanged) == (0.5f,10) &&
+    legacyDistances.Distances(JobRole.Healer) == (0.5f,12) && legacyDistances.Distances(JobRole.Melee) == (0.5f,2.6f),
+    "Old maximums survive, legacy ranged minimum becomes the shared 0.5y gap");
 Check((bossModMovement with { TankMinimum = 5, TankMaximum = 2 }).Distances(JobRole.Tank) == (1.9f, 2f),
     "BossMod minimum stays below maximum.");
 {
@@ -75,12 +75,12 @@ Check((bossModMovement with { TankMinimum = 5, TankMaximum = 2 }).Distances(JobR
         else high = Math.Max(n,low);
         return true;
     }
-    void Tick(long now, float min = 0, float max = 15) =>
+    void Tick(long now, float min = 0.5f, float max = 15) =>
         sync.Update(now, 23, JobRole.PhysicalRanged, min, max, Read, Save);
     Tick(0); Tick(600,0,10); Tick(800); Tick(1600);
     Check(reads == 0, "Wait for role and slider changes");
     Tick(1700);
-    Check(written.SequenceEqual(new[]{"/bmrai mindistance 0.0","/bmrai maxdistancetarget 15.0"}) && (low,high)==(0,15), "Lower minimum first");
+    Check(written.SequenceEqual(new[]{"/bmrai mindistance 0.5","/bmrai maxdistancetarget 15.0"}) && (low,high)==(0.5f,15), "Lower minimum first");
     int before = reads;
     Tick(30000);
     Check(reads == before, "No polling after confirmed save");

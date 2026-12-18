@@ -174,8 +174,8 @@
     },
     "Accord.Plugin/AccordSettings.cs": {
       "previousSha256": "69578c2730cfdd575ea43c4e99a75b8b1a706ea0e0298559e57862c0d208b94f",
-      "sha256": "c859173df5beceb92b19613ddbccaab2db8f333d3641ac22e4bfc23f25d59db2",
-      "reason": "BossMod role distances add melee and tank minimums, a tank maximum and a healer maximum. Existing fields and the opt-in toggle are retained. Ranged minimum is ignored to prevent retreat. Legacy JSON and per-role defaults are covered by regression tests."
+      "sha256": "c5526664186e1c5b4f84ad37e6dbd2c4863bd2ac77a8b237b4d70f1684e94cb7",
+      "reason": "BossMod role distances add melee and tank minimums, a tank maximum and a healer maximum. Existing fields and the opt-in toggle are retained. The legacy ranged minimum is replaced with a 0.5y hitbox gap for ranged DPS and healers. Legacy JSON and per-role defaults are covered by regression tests."
     },
     "Accord.Plugin/AccordUi.cs": {
       "previousSha256": "7265282d6c9ddf01803825846ff14a5674d25481bcae70ba4e8ee7e735efbfde",
